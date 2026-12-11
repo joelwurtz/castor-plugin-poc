@@ -64,6 +64,15 @@ function check(): int
     $check('plugins/qa: its internal listener runs too', $expect(str_contains($output, '[acme/qa internal listener]') && str_contains($output, '[acme/qa listener]')));
     $check('plugins/qa: an internal task uses a dev package of castor.composer.json', $expect(str_contains(castor('plugins/qa', ['website:build'])->getOutput(), '<h1>acme/qa</h1>')));
 
+    // The other way to write a plugin: its composer.json alone, no castor.composer.json
+    $tasks = tasks('plugins/lint');
+    $check('plugins/lint: its tasks and its internal one, with nothing to register', $expect(['lint:run', 'release:prepare'] === $tasks), implode(', ', $tasks));
+    $check('plugins/lint: its composer.json is installed in .castor/vendor, without its require-dev', $expect(is_file(__DIR__ . '/plugins/lint/castor.composer.lock') && is_dir(__DIR__ . '/plugins/lint/.castor/vendor/sebastian') && !is_dir(__DIR__ . '/plugins/lint/.castor/vendor/michelf')));
+
+    // Both kinds of plugins in one project
+    $tasks = tasks('apps/mixed');
+    $check('apps/mixed: acme/qa (castor.composer.json) and acme/lint (composer.json alone), no internal task', $expect(['a:qa:cs', 'a:qa:lint', 'b:lint:run'] === $tasks), implode(', ', $tasks));
+
     // A project registering a plugin without castor.php, and requiring another one for its functions
     $tasks = tasks('apps/shop');
     $check('apps/shop: the tasks of acme/docker, none of acme/qa', $expect(['deploy', 'docker:down', 'docker:up'] === $tasks), implode(', ', $tasks));

@@ -1,0 +1,20 @@
+{
+    "name": "acme/lint",
+    "description": "POC: a plugin with a single composer.json and no castor.composer.json. Castor reads the composer.json of a castor-plugin package when there is no castor.composer.json.",
+    "type": "castor-plugin",
+    "license": "MIT",
+    "autoload": {
+        "psr-4": {
+            "Acme\\Lint\\": "src/"
+        },
+        "files": [
+            "src/tasks.php"
+        ]
+    },
+    "require": {
+        "sebastian/diff": "^7.0"
+    },
+    "require-dev": {
+        "michelf/php-markdown": "^2.0"
+    }
+}

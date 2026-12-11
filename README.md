@@ -28,6 +28,17 @@ the other view of what a plugin is.
   mount and filter. A task name already taken is an error.
 - Requiring a package without registering it gives its functions and classes,
   nothing else.
+- **Two ways to write the repository of a plugin**, which a project cannot tell
+  apart:
+  - **a `composer.json` alone** (`"type": "castor-plugin"`, no
+    `castor.composer.json`): Castor reads it instead, installs its `require` in
+    `.castor/vendor/`, locks them in `castor.composer.lock` and leaves its
+    `require-dev` out (what #934 does). The plugin is the root project, so its
+    autoloaded tasks are its own: nothing to register, and its `castor.php` is
+    its internal tooling (`plugins/lint`);
+  - **a `castor.composer.json` next to it**: the tooling has its own
+    dependencies, and Castor requires the plugin from its own directory, so its
+    tasks are registered like in a project (`plugins/qa`).
 
 ```php
 // What the plugin autoloads, with the context of the project
@@ -71,12 +82,15 @@ castor poc:clean   # removes what the scenarios installed
 plugins/qa: its own tooling, its tasks, and the ones of its dev plugin          ✔   docker:down, docker:up, qa:cs, qa:lint, website:build
 plugins/qa: composer.json is the library, castor.composer.json the tooling      ✔
 plugins/qa: it requires itself without castor.composer.json saying so           ✔
+plugins/lint: its tasks and its internal one, with nothing to register          ✔   lint:run, release:prepare
+plugins/lint: its composer.json is installed in .castor/vendor, no require-dev  ✔
 plugins/qa: its internal listener runs too                                      ✔
 plugins/qa: an internal task uses a dev package of castor.composer.json         ✔
 apps/shop: the tasks of acme/docker, none of acme/qa                            ✔   deploy, docker:down, docker:up
 apps/shop: the context of acme/docker                                           ✔
 apps/shop: the functions of a required package, not registered                  ✔
 apps/shop: the dev tooling of acme/qa is not installed                          ✔
+apps/mixed: acme/qa and acme/lint, no internal task                             ✔   a:qa:cs, a:qa:lint, b:lint:run
 apps/monorepo: acme/qa twice, with a prefix and a mount each                    ✔   project-a:qa:cs, project-a:qa:lint, project-b:qa:cs
 apps/monorepo: in project/a, the listener runs once                             ✔
 apps/monorepo: the internal listener does not run                               ✔
@@ -95,11 +109,13 @@ apps/orm-user: the plugin cannot be installed, here or in a project: an error   
 |------------------|---------------------------------------------------------------------------------------------------------------------------|
 | `castor/`        | Castor at #948, with the POC changes (see below)                                                                          |
 | `plugins/qa`     | `acme/qa`: a library with its tasks, context and listener in `src/tasks.php`, and its own tooling in `castor.php` + `.castor/` |
+| `plugins/lint`   | `acme/lint`: a `composer.json` alone, with a `require-dev`, no `castor.composer.json`; its internal task is in `castor.php` + `.castor/` |
 | `plugins/docker` | `acme/docker`: no `castor.php`, tasks and classes in its autoload, like `castor-php/docker`                                |
 | `plugins/orm`    | `acme/orm`: a library first, like `doctrine/orm`, requiring `symfony/console` 7 while Castor bundles 8                     |
 | `apps/shop`      | Registers `acme/docker`, uses `acme/qa` for its functions only                                                            |
 | `apps/monorepo`  | Registers `acme/qa` twice, as `project-a:` in `project/a` and `project-b:` in `project/b`, the second without `qa:lint`    |
 | `apps/filter`    | Filters and renames the tasks of `acme/qa` with patterns, and the ones of `acme/docker` with a callback                   |
+| `apps/mixed`     | Registers `acme/qa` (with a `castor.composer.json`) and `acme/lint` (a `composer.json` alone) as `a:` and `b:`            |
 | `apps/conflict`  | Registers `acme/qa` twice with the same names: an error                                                                    |
 | `apps/orm-user`  | Requires and registers `acme/orm`                                                                                         |
 

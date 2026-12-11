@@ -1,0 +1,16 @@
+{
+    "repositories": [
+        {
+            "type": "path",
+            "url": "../../plugins/qa"
+        },
+        {
+            "type": "path",
+            "url": "../../plugins/lint"
+        }
+    ],
+    "require": {
+        "acme/qa": "*@dev",
+        "acme/lint": "*@dev"
+    }
+}
