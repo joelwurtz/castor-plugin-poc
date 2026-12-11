@@ -1,0 +1,16 @@
+{
+    "repositories": [
+        {
+            "type": "path",
+            "url": "../../plugins/docker"
+        },
+        {
+            "type": "path",
+            "url": "../../plugins/qa"
+        }
+    ],
+    "require": {
+        "acme/docker": "*@dev",
+        "acme/qa": "*@dev"
+    }
+}

@@ -1,0 +1,17 @@
+{
+    "name": "acme/orm",
+    "description": "POC: a library first, like doctrine/orm, which also ships Castor tasks. Its own requirements are not compatible with the packages bundled with Castor.",
+    "type": "castor-plugin",
+    "license": "MIT",
+    "autoload": {
+        "psr-4": {
+            "Acme\\Orm\\": "src/"
+        },
+        "files": [
+            "src/Castor/tasks.php"
+        ]
+    },
+    "require": {
+        "symfony/console": "^7.4"
+    }
+}

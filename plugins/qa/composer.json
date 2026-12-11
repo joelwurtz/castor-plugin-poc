@@ -1,0 +1,18 @@
+{
+    "name": "acme/qa",
+    "description": "POC: a PHP library with functions and Castor tasks. Its own tooling (castor.php, castor.composer.json) is not part of what projects get.",
+    "type": "castor-plugin",
+    "license": "MIT",
+    "autoload": {
+        "psr-4": {
+            "Acme\\Qa\\": "src/"
+        },
+        "files": [
+            "src/functions.php",
+            "src/tasks.php"
+        ]
+    },
+    "require": {
+        "sebastian/diff": "^7.0"
+    }
+}

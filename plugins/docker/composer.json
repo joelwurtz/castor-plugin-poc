@@ -1,0 +1,15 @@
+{
+    "name": "acme/docker",
+    "description": "POC: a PHP library with functions and Castor tasks, without castor.php. The tasks are in a file it autoloads, like castor-php/docker.",
+    "type": "castor-plugin",
+    "license": "MIT",
+    "autoload": {
+        "psr-4": {
+            "Acme\\Docker\\": "src/"
+        },
+        "files": [
+            "src/functions.php",
+            "src/tasks.php"
+        ]
+    }
+}

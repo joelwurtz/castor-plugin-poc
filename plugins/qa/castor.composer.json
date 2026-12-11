@@ -1,0 +1,17 @@
+{
+    "repositories": [
+        {
+            "type": "path",
+            "url": "."
+        },
+        {
+            "type": "path",
+            "url": "../docker"
+        }
+    ],
+    "require": {
+        "acme/qa": "*@dev",
+        "acme/docker": "*@dev",
+        "michelf/php-markdown": "^2.0"
+    }
+}
