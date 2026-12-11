@@ -145,7 +145,7 @@ its dev plugin, require them through a
    (`apps/monorepo`: "the internal listener does not run").
 2. **A plugin whose requirements clash with the bundled packages is refused
    everywhere, loudly.** `acme/orm` requires `symfony/console` 7.4, Castor bundles
-   8.1: Composer refuses it in its own repository (through `castor.composer.json`)
+   8.1: Composer refuses it in its own repository (it reads its `composer.json`, there is no `castor.composer.json`)
    and in a project, with the same message. There is no state where it works
    for its author and not for its users, and no silent mix of two versions. The
    price: a library that cannot follow the bundled versions cannot ship tasks.
