@@ -28,17 +28,24 @@ the other view of what a plugin is.
   mount and filter. A task name already taken is an error.
 - Requiring a package without registering it gives its functions and classes,
   nothing else.
-- **Two ways to write the repository of a plugin**, which a project cannot tell
-  apart:
-  - **a `composer.json` alone** (`"type": "castor-plugin"`, no
-    `castor.composer.json`): Castor reads it instead, installs its `require` in
-    `.castor/vendor/`, locks them in `castor.composer.lock` and leaves its
-    `require-dev` out (what #934 does). The plugin is the root project, so its
-    autoloaded tasks are its own: nothing to register, and its `castor.php` is
-    its internal tooling (`plugins/lint`);
-  - **a `castor.composer.json` next to it**: the tooling has its own
-    dependencies, and Castor requires the plugin from its own directory, so its
-    tasks are registered like in a project (`plugins/qa`).
+- **Two kinds of repositories**, which a project cannot tell apart:
+  - **a library made for Castor** (`"type": "castor-plugin"`) needs a
+    `composer.json` only. Without a `castor.composer.json`, Castor reads it
+    instead, installs its `require` in `.castor/vendor/`, locks them in
+    `castor.composer.lock` and leaves its `require-dev` out (what #934 does).
+    The plugin is the root project, so its autoloaded tasks are its own:
+    nothing to register, and its `castor.php` is its internal tooling
+    (`plugins/lint`);
+  - **an existing library that optionally ships Castor tasks**, like
+    `doctrine/orm` (no `castor-plugin` type) needs a `castor.composer.json`: its
+    `composer.json` is the one of a library, which Castor never reads (a Symfony
+    application has one next to its `castor.php` too), and its requirements are
+    not meant for Castor. The tooling lists what it needs, and the library
+    itself (`plugins/orm`).
+  - A library made for Castor can also have a `castor.composer.json`, when its
+    tooling needs dependencies that its users must not get, as it leaves its
+    `require-dev` out (`plugins/qa`). Castor then requires the plugin from its
+    own directory.
 
 ```php
 // What the plugin autoloads, with the context of the project
@@ -111,7 +118,7 @@ apps/orm-user: the plugin cannot be installed, here or in a project: an error   
 | `plugins/qa`     | `acme/qa`: a library with its tasks, context and listener in `src/tasks.php`, and its own tooling in `castor.php` + `.castor/` |
 | `plugins/lint`   | `acme/lint`: a `composer.json` alone, with a `require-dev`, no `castor.composer.json`; its internal task is in `castor.php` + `.castor/` |
 | `plugins/docker` | `acme/docker`: no `castor.php`, tasks and classes in its autoload, like `castor-php/docker`                                |
-| `plugins/orm`    | `acme/orm`: a library first, like `doctrine/orm`, requiring `symfony/console` 7 while Castor bundles 8                     |
+| `plugins/orm`    | `acme/orm`: an existing library first, like `doctrine/orm`, with a `castor.composer.json` for its optional tasks, requiring `symfony/console` 7 while Castor bundles 8 |
 | `apps/shop`      | Registers `acme/docker`, uses `acme/qa` for its functions only                                                            |
 | `apps/monorepo`  | Registers `acme/qa` twice, as `project-a:` in `project/a` and `project-b:` in `project/b`, the second without `qa:lint`    |
 | `apps/filter`    | Filters and renames the tasks of `acme/qa` with patterns, and the ones of `acme/docker` with a callback                   |
@@ -145,7 +152,7 @@ its dev plugin, require them through a
    (`apps/monorepo`: "the internal listener does not run").
 2. **A plugin whose requirements clash with the bundled packages is refused
    everywhere, loudly.** `acme/orm` requires `symfony/console` 7.4, Castor bundles
-   8.1: Composer refuses it in its own repository (it reads its `composer.json`, there is no `castor.composer.json`)
+   8.1: Composer refuses it in its own repository (through `castor.composer.json`)
    and in a project, with the same message. There is no state where it works
    for its author and not for its users, and no silent mix of two versions. The
    price: a library that cannot follow the bundled versions cannot ship tasks.
