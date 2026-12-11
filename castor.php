@@ -59,6 +59,7 @@ function check(): int
     $tasks = tasks('plugins/qa');
     $check('plugins/qa: its own tooling, its tasks, and the ones of its dev plugin', $expect(['docker:down', 'docker:up', 'qa:cs', 'qa:lint', 'website:build'] === $tasks), implode(', ', $tasks));
     $check('plugins/qa: composer.json is the library, castor.composer.json the tooling', $expect(!file_exists(__DIR__ . '/plugins/qa/vendor') && is_dir(__DIR__ . '/plugins/qa/.castor/vendor/michelf') && !is_dir(__DIR__ . '/plugins/qa/.castor/vendor/phpunit')));
+    $check('plugins/qa: it requires itself without castor.composer.json saying so', $expect(!str_contains((string) file_get_contents(__DIR__ . '/plugins/qa/castor.composer.json'), 'acme/qa') && is_link(__DIR__ . '/plugins/qa/.castor/vendor/acme/qa')));
     $output = castor('plugins/qa', ['qa:cs'])->getOutput();
     $check('plugins/qa: its internal listener runs too', $expect(str_contains($output, '[acme/qa internal listener]') && str_contains($output, '[acme/qa listener]')));
     $check('plugins/qa: an internal task uses a dev package of castor.composer.json', $expect(str_contains(castor('plugins/qa', ['website:build'])->getOutput(), '<h1>acme/qa</h1>')));

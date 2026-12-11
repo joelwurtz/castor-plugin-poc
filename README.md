@@ -16,9 +16,11 @@ the other view of what a plugin is.
   so nothing internal can leak: the author does not need to mark what is
   internal, it just is not autoloaded.
 - The tooling of the repository has its own `castor.composer.json`, as in any
-  other project: its dev dependencies (`michelf/php-markdown`), the plugin
-  itself (a path repository on `.`), and the plugins it uses to work on itself.
-  The `require` of the library is not duplicated there.
+  other project: its dev dependencies (`michelf/php-markdown`) and the plugins
+  it uses to work on itself. The `require` of the library is not duplicated
+  there, and neither is the plugin itself: Castor requires it from its own
+  directory (a path repository), because its `composer.json` is a
+  `"type": "castor-plugin"`.
 - The **project chooses** what it takes from a plugin, with `register_plugin()`:
   the tasks to keep, to exclude or to rename, a prefix, and the directory the
   tasks run in.
@@ -68,6 +70,7 @@ castor poc:clean   # removes what the scenarios installed
 ```text
 plugins/qa: its own tooling, its tasks, and the ones of its dev plugin          ✔   docker:down, docker:up, qa:cs, qa:lint, website:build
 plugins/qa: composer.json is the library, castor.composer.json the tooling      ✔
+plugins/qa: it requires itself without castor.composer.json saying so           ✔
 plugins/qa: its internal listener runs too                                      ✔
 plugins/qa: an internal task uses a dev package of castor.composer.json         ✔
 apps/shop: the tasks of acme/docker, none of acme/qa                            ✔   deploy, docker:down, docker:up
@@ -130,13 +133,17 @@ its dev plugin, require them through a
    and in a project, with the same message. There is no state where it works
    for its author and not for its users, and no silent mix of two versions. The
    price: a library that cannot follow the bundled versions cannot ship tasks.
-3. **Self-referencing the library in `castor.composer.json` is the one cost of
-   this view.** `acme/qa` lists itself as a path repository on `.` to use its own
-   exposed tasks in its repository. It is a single line, and the same file lists
-   the plugins it uses to work on itself, but it is the part a newcomer has to
-   learn. A helper could hide it (`#934` does with `"type": "castor-plugin"`, which
-   reads `composer.json` when there is no `castor.composer.json`; this POC keeps
-   a `castor.composer.json` for the tooling, which takes precedence).
+3. **Self-requiring the library is Castor's job, not the author's.** To use its
+   own exposed tasks in its repository, `acme/qa` has to be installed from
+   itself. Writing it in `castor.composer.json` (a path repository on `.`, and
+   a `require`) is the part a newcomer would have to learn, so Castor does it:
+   next to a `castor.composer.json`, a `composer.json` with
+   `"type": "castor-plugin"` is required from its own directory, as `*@dev`
+   (`Import/Remote/ComposerApplication.php`). `castor.composer.json` only lists
+   the tooling, `castor composer show` lists `acme/qa`, and it is locked in
+   `castor.composer.lock`. The `register_plugin('acme/qa')` of its `castor.php`
+   stays: installing is not exposing. #934 reads the `composer.json` itself when
+   there is no `castor.composer.json`; this goes further, as the two coexist.
 4. **PHP defines a function only once.** The next registrations of a plugin reuse
    the definitions of the first one, so only its tasks are added again: its
    listeners run once, and its contexts are registered once. The consequence: a
@@ -147,12 +154,14 @@ its dev plugin, require them through a
 
 ## Changes to Castor
 
-On top of #948, in `castor/src` (about 220 lines changed):
+On top of #948, in `castor/src` (about 260 lines changed):
 
 - `Import/TaskFilter.php`: the patterns and the callback.
 - `Import/PluginRegistrar.php`, `functions.php`: `register_plugin()` takes `mount:`
   and `task_filter:`, and can be called several times for a plugin.
 - `Import/Mount.php`: `repeated` and `taskFilter`.
+- `Import/Remote/Composer.php`, `Import/Remote/ComposerApplication.php`: the
+  plugin of a repository requires itself.
 - `Kernel.php`: a next registration of a plugin reuses its definitions and only
   adds its tasks; the filter runs on the tasks of a plugin; a task name already
   taken by a plugin is an error. As in the other POC, a package that is not
@@ -168,6 +177,6 @@ for conflicts.
 - Which API for the filter: patterns, a callback, or both, and what a pattern
   that renames means (this POC: what is before the `*` is replaced).
 - Filtering the contexts and the listeners of a plugin, per registration.
-- Whether the self-reference should be hidden (see finding 3).
+- Whether Castor should also register the plugin in its own repository (finding 3).
 - Backward compatibility: the deprecation of #948 is dropped here, to compare
   with the other POC.
