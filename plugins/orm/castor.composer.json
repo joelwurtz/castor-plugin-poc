@@ -1,11 +1,1 @@
-{
-    "repositories": [
-        {
-            "type": "path",
-            "url": "."
-        }
-    ],
-    "require": {
-        "acme/orm": "*@dev"
-    }
-}
+{}
